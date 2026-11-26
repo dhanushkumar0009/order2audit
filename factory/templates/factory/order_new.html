@@ -1,7 +1,9 @@
 {% extends "factory/base.html" %}
+{% load static %}
 {% block content %}
 <div class="row justify-content-center"><div class="col-12 col-md-8 col-lg-6">
 <h4>New order</h4>
+<div id="offlineBanner" class="alert alert-warning py-2" style="display:none"></div>
 <form method="post" id="orderForm">{% csrf_token %}
   <div class="card p-3 mb-3">
     <label class="form-label fw-semibold">Customer</label>
@@ -23,4 +25,5 @@
   <button class="btn btn-success btn-lg w-100">Submit order</button>
 </form>
 </div></div>
+<script src="{% static 'factory/offline.js' %}"></script>
 {% endblock %}

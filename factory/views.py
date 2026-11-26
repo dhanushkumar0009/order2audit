@@ -50,6 +50,28 @@ def num(request, name, default="0"):
         raise s.RuleError(f"'{raw}' is not a number")
 
 
+def service_worker(request):
+    """Service worker for the salesman pages. Served from / so it can cover the whole site."""
+    from django.http import HttpResponse
+    js = """
+const CACHE = 'o2a-v1';
+const PAGES = ['/order/new/', '/orders/mine/'];
+self.addEventListener('install', e => { self.skipWaiting(); });
+self.addEventListener('fetch', e => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== 'GET') return;
+  if (url.pathname.startsWith('/static/') || PAGES.includes(url.pathname)) {
+    // network first, fall back to the last copy we saw (so the order form opens with no signal)
+    e.respondWith(fetch(e.request).then(r => { const c = r.clone(); caches.open(CACHE).then(x => x.put(e.request, c)); return r; })
+      .catch(() => caches.match(e.request)));
+  }
+});
+"""
+    resp = HttpResponse(js, content_type="application/javascript")
+    resp["Service-Worker-Allowed"] = "/"
+    return resp
+
+
 def home(request):
     if not request.user.is_authenticated:
         return redirect("login")
@@ -68,7 +90,8 @@ def order_new(request):
         try:
             customer = get_object_or_404(m.Customer, pk=request.POST.get("customer"))
             lines = [(p, num(request, f"qty_{p.id}")) for p in products]
-            order = s.create_order(request.user, customer, lines, note=request.POST.get("note", ""))
+            order = s.create_order(request.user, customer, lines, note=request.POST.get("note", ""),
+                                   client_ref=request.POST.get("client_ref", "")[:40])
             messages.success(request, f"Order {order.ref} submitted for {customer.name}")
             return redirect("my_orders")
         except (s.RuleError, ValueError) as e:

@@ -197,15 +197,21 @@ def price_for(customer, item):
 
 
 @transaction.atomic
-def create_order(salesman, customer, lines, note=""):
-    """lines: [(item, qty)]. Price comes from the customer price or the price list."""
+def create_order(salesman, customer, lines, note="", client_ref=""):
+    """lines: [(item, qty)]. Price comes from the customer price or the price list.
+    client_ref is a unique id made on the phone: if the same order is sent twice (weak network, retry),
+    the second call returns the first order instead of creating a duplicate."""
+    if client_ref:
+        existing = m.Order.objects.filter(salesman=salesman, client_ref=client_ref).first()
+        if existing:
+            return existing
     merged = defaultdict(lambda: D("0"))
     for item, qty in lines:
         if D(qty) > 0:
             merged[item] += D(qty)
     if not merged:
         raise RuleError("Add at least one product with a quantity")
-    order = m.Order.objects.create(salesman=salesman, customer=customer, note=note)
+    order = m.Order.objects.create(salesman=salesman, customer=customer, note=note, client_ref=client_ref)
     for item, qty in merged.items():
         m.OrderLine.objects.create(order=order, item=item, qty=qty, price=price_for(customer, item))
     audit(salesman, "ORDER_CREATE", order.ref, f"{customer.name}, {len(merged)} lines")

@@ -244,3 +244,21 @@ class ScreenTests(TestCase):
         self.assertEqual(r.status_code, 302)
         o = m.Order.objects.latest("id")
         self.assertEqual((o.salesman.username, o.lines.get().qty, o.status), ("salesman_a", D("5"), "SUBMITTED"))
+
+
+class OfflineSyncTests(TestCase):
+    def setUp(self):
+        self.seed = load_master_data()
+        self.u = self.seed["users"]["salesman_a"]
+        self.fg = self.seed["murukku"]
+
+    def test_same_client_ref_never_creates_a_second_order(self):
+        o1 = s.create_order(self.u, self.seed["retailer"], [(self.fg, 5)], client_ref="abc-123")
+        o2 = s.create_order(self.u, self.seed["retailer"], [(self.fg, 5)], client_ref="abc-123")
+        self.assertEqual(o1.pk, o2.pk)
+        self.assertEqual(m.Order.objects.count(), 1)
+
+    def test_service_worker_is_served_from_root(self):
+        r = self.client.get("/sw.js")
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r["Service-Worker-Allowed"], "/")

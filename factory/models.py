@@ -242,6 +242,7 @@ class Order(models.Model):
     created_at = models.DateTimeField(default=timezone.now)
     status = models.CharField(max_length=10, choices=STATUSES, default=SUBMITTED)
     note = models.CharField(max_length=200, blank=True)
+    client_ref = models.CharField(max_length=40, blank=True, db_index=True)  # set by the phone; stops double-sync
 
     @property
     def ref(self):

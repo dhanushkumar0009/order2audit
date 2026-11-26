@@ -5,6 +5,7 @@ from . import views as v
 
 urlpatterns = [
     path("", v.home, name="home"),
+    path("sw.js", v.service_worker, name="sw"),
     path("login/", auth_views.LoginView.as_view(template_name="factory/login.html"), name="login"),
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
 

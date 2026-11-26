@@ -1,7 +1,9 @@
 {% extends "factory/base.html" %}
+{% load static %}
 {% block content %}
 <div class="row justify-content-center"><div class="col-12 col-md-8 col-lg-6">
 <h4>My orders</h4>
+<div id="offlineBanner" class="alert alert-warning py-2" style="display:none"></div>
 {% for o in orders %}
 <div class="card p-3 mb-2">
   <div class="d-flex justify-content-between"><b>{{ o.ref }} · {{ o.customer.name }}</b>
@@ -12,4 +14,5 @@
 </div>
 {% empty %}<p class="text-muted">No orders yet. <a href="{% url 'order_new' %}">Place one</a>.</p>{% endfor %}
 </div></div>
+<script src="{% static 'factory/offline.js' %}"></script>
 {% endblock %}
