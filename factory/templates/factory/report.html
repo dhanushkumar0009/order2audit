@@ -1,0 +1,25 @@
+{% extends "factory/base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
+  <h4 class="mb-0">{{ title }}</h4>
+  <div class="d-flex gap-1">
+    <a class="btn btn-outline-dark btn-sm" href="?{{ query }}&fmt=csv">CSV</a>
+    <a class="btn btn-outline-dark btn-sm" href="?{{ query }}&fmt=xlsx">Excel</a>
+    <a class="btn btn-outline-dark btn-sm" href="?{{ query }}&fmt=pdf">PDF</a>
+  </div>
+</div>
+<form method="get" class="row g-2 mb-3 align-items-end">
+  <div class="col-auto"><label class="form-label small mb-0">From</label><input type="date" name="from" value="{{ f|date:'Y-m-d' }}" class="form-control form-control-sm"></div>
+  <div class="col-auto"><label class="form-label small mb-0">To</label><input type="date" name="to" value="{{ t|date:'Y-m-d' }}" class="form-control form-control-sm"></div>
+  {% if items %}<div class="col-auto"><label class="form-label small mb-0">Item</label>
+    <select name="item" class="form-select form-select-sm"><option value="">All items</option>{% for i in items %}<option value="{{ i.id }}" {% if item == i.id|stringformat:"s" %}selected{% endif %}>{{ i.name }}</option>{% endfor %}</select></div>{% endif %}
+  <div class="col-auto"><button class="btn btn-primary btn-sm">Apply</button></div>
+</form>
+<div class="card"><div class="table-responsive"><table class="table table-sm table-hover mb-0">
+  <thead><tr>{% for h in rep.headers %}<th>{{ h }}</th>{% endfor %}</tr></thead>
+  {% for row in rep.rows %}<tr>{% for c in row %}<td {% if c == "FLAG" or c == "LOW" %}class="flag"{% endif %}>{{ c }}</td>{% endfor %}</tr>
+  {% empty %}<tr><td colspan="{{ rep.headers|length }}" class="text-muted">No data in this period</td></tr>{% endfor %}
+  {% if rep.totals %}<tfoot><tr>{% for c in rep.totals %}<th>{{ c }}</th>{% endfor %}</tr></tfoot>{% endif %}
+</table></div></div>
+{% if rep.note %}<p class="text-muted small mt-2">{{ rep.note }}</p>{% endif %}
+{% endblock %}

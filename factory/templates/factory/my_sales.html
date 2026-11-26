@@ -1,0 +1,12 @@
+{% extends "factory/base.html" %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-12 col-md-8 col-lg-6">
+<h4>My customer-wise sales</h4>
+<div class="card p-0"><table class="table mb-0">
+  <thead><tr><th>Customer</th><th class="num">Orders</th><th class="num">Qty</th><th class="num">Value ₹</th></tr></thead>
+  {% for r in rows %}<tr><td>{{ r.0 }}</td><td class="num">{{ r.1 }}</td><td class="num">{{ r.2|floatformat:"-0" }}</td><td class="num">{{ r.3|floatformat:2 }}</td></tr>
+  {% empty %}<tr><td colspan="4" class="text-muted">No sales yet</td></tr>{% endfor %}
+  <tfoot><tr><th colspan="3">Total (before GST)</th><th class="num">{{ total|floatformat:2 }}</th></tr></tfoot>
+</table></div>
+</div></div>
+{% endblock %}

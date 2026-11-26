@@ -1,0 +1,13 @@
+{% extends "factory/base.html" %}
+{% block content %}
+<h4>Stock balances</h4>
+<p class="text-muted small">Balance = sum of all ledger movements. Click a name for its ledger with source documents.</p>
+<div class="card"><table class="table mb-0">
+  <thead><tr><th>Type</th><th>Item</th><th class="num">Balance</th><th>Unit</th><th class="num">Avg cost ₹</th><th class="num">Value ₹</th><th>Alert</th></tr></thead>
+  {% for r in rows %}<tr>
+    <td>{{ r.item.get_kind_display }}</td>
+    <td><a href="{% url 'report' 'stock_ledger' %}?item={{ r.item.id }}&from=2000-01-01">{{ r.item.name }}</a></td>
+    <td class="num">{{ r.bal|floatformat:"-3" }}</td><td>{{ r.item.unit }}</td><td class="num">{{ r.item.avg_cost|floatformat:"-4" }}</td>
+    <td class="num">{{ r.value|floatformat:2 }}</td><td>{% if r.low %}<span class="badge bg-warning text-dark">Low stock</span>{% endif %}</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

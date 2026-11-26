@@ -1,0 +1,11 @@
+{% extends "factory/base.html" %}
+{% block content %}
+<h4>Reports</h4>
+<p class="text-muted">Every report can be filtered by date range and exported to CSV, Excel or PDF.</p>
+<div class="row g-3">
+{% for group, items in groups.items %}
+  <div class="col-md-4"><div class="card p-3"><h6>{{ group }}</h6>
+    {% for key, title in items %}<div><a href="{% url 'report' key %}">{{ title }}</a></div>{% endfor %}</div></div>
+{% endfor %}
+</div>
+{% endblock %}

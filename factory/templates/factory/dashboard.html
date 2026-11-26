@@ -1,0 +1,20 @@
+{% extends "factory/base.html" %}
+{% block content %}
+<h4>Dashboard</h4>
+<div class="row g-3 mb-3">
+  <div class="col-6 col-lg-3"><div class="card p-3"><div class="text-muted small">Orders today</div><div class="fs-3">{{ today_count }}</div><div class="small">₹{{ today_value|floatformat:2 }}</div></div></div>
+  <div class="col-6 col-lg-3"><div class="card p-3"><div class="text-muted small">Waiting for approval</div><div class="fs-3">{{ pending }}</div><a class="small" href="{% url 'order_list' %}">Open orders</a></div></div>
+  <div class="col-6 col-lg-3"><div class="card p-3"><div class="text-muted small">Finished goods in stock</div>{% for i, b in fg %}<div class="fs-5">{{ b|floatformat:"-0" }} <span class="small">{{ i.name }}</span></div>{% endfor %}</div></div>
+  <div class="col-6 col-lg-3"><div class="card p-3"><div class="text-muted small">Outstanding dues</div><div class="fs-3">₹{{ dues_total|floatformat:2 }}</div></div></div>
+</div>
+<div class="row g-3">
+  <div class="col-lg-6"><div class="card p-3"><h6>Cost per packet (latest run)</h6>
+    {% for product, r in latest_cost %}<div>{{ product.name }}: <b>₹{{ r.cost_per_packet }}</b> against selling ₹{{ product.selling_price|floatformat:2 }} · margin {{ r.margin_pct }}% <a class="small" href="{% url 'run_detail' r.pk %}">{{ r.ref }}</a></div>{% empty %}<div class="text-muted">No production yet</div>{% endfor %}</div></div>
+  <div class="col-lg-6"><div class="card p-3"><h6>Variance alerts (last 5 runs)</h6>
+    {% for r in flagged %}<div class="flag">{{ r.ref }} · {{ r.bom.product.name }}: yield {{ r.yield_variance_pct }}%{% for l in r.lines.all %}{% if l.flagged %}, {{ l.item.name }} {{ l.variance_pct }}%{% endif %}{% endfor %} <a class="small" href="{% url 'run_detail' r.pk %}">view</a></div>{% empty %}<div class="text-muted">No alerts</div>{% endfor %}</div></div>
+  <div class="col-lg-6"><div class="card p-3"><h6>Low raw-material / packaging stock</h6>
+    {% for i, b in low %}<div class="flag">{{ i.name }}: {{ b|floatformat:"-3" }} {{ i.unit }} (reorder at {{ i.reorder_level|floatformat:"-3" }})</div>{% empty %}<div class="text-muted">All above reorder level</div>{% endfor %}</div></div>
+  <div class="col-lg-6"><div class="card p-3"><h6>Who owes us</h6>
+    {% for c, d in dues %}<div>{{ c.name }}: ₹{{ d|floatformat:2 }}</div>{% empty %}<div class="text-muted">Nothing outstanding</div>{% endfor %}</div></div>
+</div>
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "factory/base.html" %}
+{% block content %}
+<h4>Record raw-material / packaging receipt</h4>
+<form method="post">{% csrf_token %}
+<div class="row g-2 mb-3">
+  <div class="col-md-4"><label class="form-label">Supplier</label>
+    <select name="supplier" class="form-select" required>{% for s in suppliers %}<option value="{{ s.id }}">{{ s.name }}</option>{% endfor %}</select></div>
+  <div class="col-md-3"><label class="form-label">Supplier bill no</label><input name="bill_no" class="form-control"></div>
+</div>
+<div class="card mb-3"><table class="table mb-0 align-middle">
+  <thead><tr><th>Item</th><th>Qty received</th><th>Rate ₹ / unit</th><th>GST %</th><th>Batch</th><th>Expiry</th></tr></thead>
+  {% for i in items %}<tr>
+    <td>{{ i.name }} <span class="text-muted small">({{ i.unit }})</span></td>
+    <td><input name="qty_{{ i.id }}" class="form-control form-control-sm" style="width:100px" placeholder="0"></td>
+    <td><input name="rate_{{ i.id }}" class="form-control form-control-sm" style="width:100px"></td>
+    <td><input name="gst_{{ i.id }}" class="form-control form-control-sm" style="width:70px" value="5"></td>
+    <td><input name="batch_{{ i.id }}" class="form-control form-control-sm" style="width:110px"></td>
+    <td><input name="expiry_{{ i.id }}" type="date" class="form-control form-control-sm" style="width:150px"></td></tr>{% endfor %}
+</table></div>
+<button class="btn btn-primary">Save purchase</button>
+</form>
+{% endblock %}

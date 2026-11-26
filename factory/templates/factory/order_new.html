@@ -1,0 +1,26 @@
+{% extends "factory/base.html" %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-12 col-md-8 col-lg-6">
+<h4>New order</h4>
+<form method="post" id="orderForm">{% csrf_token %}
+  <div class="card p-3 mb-3">
+    <label class="form-label fw-semibold">Customer</label>
+    <select name="customer" class="form-select form-select-lg" required>
+      <option value="">Choose customer…</option>
+      {% for c in customers %}<option value="{{ c.id }}">{{ c.name }} ({{ c.get_kind_display }}, {{ c.state }})</option>{% endfor %}
+    </select>
+  </div>
+  <div class="card p-3 mb-3">
+    {% for p in products %}
+    <div class="d-flex justify-content-between align-items-center py-2 {% if not forloop.last %}border-bottom{% endif %}">
+      <div><div class="fw-semibold">{{ p.name }}</div><div class="text-muted small">₹{{ p.selling_price|floatformat:2 }} per {{ p.unit }} + {{ p.gst_rate|floatformat:"-2" }}% GST</div></div>
+      <input type="number" inputmode="numeric" min="0" step="1" name="qty_{{ p.id }}" value="" placeholder="0"
+             class="form-control form-control-lg text-end" style="width:110px">
+    </div>
+    {% endfor %}
+  </div>
+  <input name="note" class="form-control mb-3" placeholder="Note (optional)">
+  <button class="btn btn-success btn-lg w-100">Submit order</button>
+</form>
+</div></div>
+{% endblock %}

@@ -221,6 +221,10 @@ class RunLine(models.Model):
     flagged = models.BooleanField(default=False)
 
     @property
+    def difference(self):
+        return self.actual_qty - self.planned_qty
+
+    @property
     def cost(self):
         return (self.actual_qty * self.unit_cost).quantize(D("0.01"))
 

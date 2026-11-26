@@ -1,0 +1,16 @@
+{% extends "factory/base.html" %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-12 col-md-5 col-lg-4">
+  <div class="card p-4 mt-4">
+    <h4 class="mb-3">Sign in</h4>
+    {% if form.errors %}<div class="alert alert-danger py-2">Wrong username or password.</div>{% endif %}
+    <form method="post">{% csrf_token %}
+      <div class="mb-3"><label class="form-label">Username</label>
+        <input name="username" class="form-control form-control-lg" autofocus autocapitalize="none"></div>
+      <div class="mb-3"><label class="form-label">Password</label>
+        <input name="password" type="password" class="form-control form-control-lg"></div>
+      <button class="btn btn-primary btn-lg w-100">Sign in</button>
+    </form>
+  </div>
+</div></div>
+{% endblock %}

@@ -1,0 +1,30 @@
+{% extends "factory/base.html" %}
+{% block content %}
+<h4>{{ order.ref }} <small class="text-muted">· {{ order.get_status_display }}</small></h4>
+<p class="mb-2">{{ order.customer.name }} ({{ order.customer.state }}{% if order.customer.gstin %}, GSTIN {{ order.customer.gstin }}{% endif %})
+  · by {{ order.salesman.first_name|default:order.salesman.username }} · {{ order.created_at|date:"d M Y H:i" }}
+  {% if order.note %}· <i>{{ order.note }}</i>{% endif %}</p>
+{% if out_of_state %}<div class="alert alert-info py-2">Customer is outside Tamil Nadu, so this will be billed with <b>IGST</b>.</div>{% endif %}
+{% if order.invoice %}<p>Invoice: <a href="{% url 'invoice_detail' order.invoice.pk %}">{{ order.invoice.number }}</a></p>{% endif %}
+<form method="post">{% csrf_token %}
+<div class="card mb-3"><table class="table mb-0 align-middle">
+  <thead><tr><th>Product</th><th class="num">Qty</th><th class="num">Price ₹</th><th class="num">Stock available</th><th>Stock check</th></tr></thead>
+  {% for c in checks %}<tr>
+    <td>{{ c.line.item.name }}</td>
+    <td class="num">{% if can_edit %}<input name="qty_{{ c.line.id }}" value="{{ c.line.qty|floatformat:'0' }}" class="form-control form-control-sm text-end d-inline" style="width:90px">{% else %}{{ c.line.qty|floatformat:"-0" }}{% endif %}</td>
+    <td class="num">{% if can_edit %}<input name="price_{{ c.line.id }}" value="{{ c.line.price }}" class="form-control form-control-sm text-end d-inline" style="width:90px">{% else %}{{ c.line.price|floatformat:2 }}{% endif %}</td>
+    <td class="num">{{ c.available|floatformat:"-0" }}</td>
+    <td>{% if c.shortage > 0 %}<span class="flag">Short by {{ c.shortage|floatformat:"-0" }}</span>{% else %}<span class="text-success">Stock covers order</span>{% endif %}</td>
+  </tr>{% endfor %}
+  <tfoot><tr><th colspan="2">Order value (before GST)</th><th class="num">{{ order.total|floatformat:2 }}</th><th colspan="2"></th></tr></tfoot>
+</table></div>
+{% if can_edit %}
+<div class="d-flex gap-2 flex-wrap">
+  <button name="action" value="approve" class="btn btn-success">Approve and raise GST invoice</button>
+  <button name="action" value="save" class="btn btn-outline-secondary">Save edits</button>
+  <button name="action" value="cut" class="btn btn-outline-warning">Cut to available stock</button>
+  <button name="action" value="reject" class="btn btn-outline-danger">Reject</button>
+</div>
+{% endif %}
+</form>
+{% endblock %}

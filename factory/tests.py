@@ -152,3 +152,95 @@ class RuleTests(TestCase):
         line = o.lines.get()
         s.update_order_lines(o, {line.id: (D("12"), D("48"))}, self.u["admin"])
         self.assertTrue(m.AuditLog.objects.filter(action="ORDER_EDIT", ref=o.ref, user=self.u["admin"]).exists())
+
+
+class ScreenTests(TestCase):
+    """Log in as each role and open every screen. Checks access rules and that exports build."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.seed = load_master_data()
+        cls.checks, cls.info = run_benchmark(cls.seed)
+        cls.inv = cls.info["invoice"]
+
+    def get(self, user, url, expect=200):
+        self.client.logout()
+        self.client.login(username=user, password="demo1234")
+        r = self.client.get(url)
+        self.assertEqual(r.status_code, expect, f"{user} {url} -> {r.status_code}")
+        return r
+
+    def test_login_required(self):
+        self.client.logout()
+        self.assertEqual(self.client.get("/orders/").status_code, 302)
+
+    def test_each_role_sees_only_its_screens(self):
+        allowed = {
+            "salesman_a": ["/order/new/", "/orders/mine/", "/sales/mine/"],
+            "admin": ["/dashboard/", "/orders/", f"/orders/{self.info['order2'].pk}/", "/invoices/",
+                      f"/invoices/{self.inv.pk}/", "/stock/", "/runs/", "/purchases/", "/reports/", "/audit/"],
+            "production": ["/runs/", "/runs/new/", f"/runs/{self.info['run'].pk}/", "/purchases/",
+                           "/purchases/new/", "/stock/", "/reports/stock_summary/"],
+            "accountant": ["/reports/", "/invoices/", f"/invoices/{self.inv.pk}/", "/audit/", "/stock/"],
+            "owner": ["/dashboard/", "/orders/", "/invoices/", "/stock/", "/runs/", "/reports/", "/audit/"],
+        }
+        for user, urls in allowed.items():
+            for url in urls:
+                self.get(user, url)
+        denied = [("salesman_a", "/orders/"), ("salesman_a", "/reports/"), ("salesman_a", "/stock/"),
+                  ("production", "/orders/"), ("production", "/invoices/"), ("production", "/reports/sales_register/"),
+                  ("accountant", "/runs/new/"), ("accountant", "/purchases/new/"), ("owner", "/runs/new/"),
+                  ("admin", "/runs/new/"), ("production", "/dashboard/")]
+        for user, url in denied:
+            self.get(user, url, expect=403)
+
+    def test_read_only_roles_cannot_post_actions(self):
+        for user in ("accountant", "owner", "production", "salesman_a"):
+            self.client.logout()
+            self.client.login(username=user, password="demo1234")
+            r = self.client.post(f"/invoices/{self.inv.pk}/cancel/", {"reason": "x"})
+            self.assertEqual(r.status_code, 403, user)
+        self.inv.refresh_from_db()
+        self.assertEqual(self.inv.status, "ISSUED")
+
+    def test_all_reports_render_and_export(self):
+        from . import reports
+        for key in reports.REPORTS:
+            for fmt, ctype in (("", "text/html"), ("csv", "text/csv"), ("xlsx", "spreadsheetml"), ("pdf", "application/pdf")):
+                r = self.get("admin", f"/reports/{key}/?from=2000-01-01&to=2100-01-01" + (f"&fmt={fmt}" if fmt else ""))
+                self.assertIn(ctype, r["Content-Type"], f"{key} {fmt}")
+
+    def test_invoice_pdf(self):
+        r = self.get("admin", f"/invoices/{self.inv.pk}/pdf/")
+        self.assertEqual(r["Content-Type"], "application/pdf")
+        self.assertTrue(r.content.startswith(b"%PDF"))
+
+    def test_report_numbers(self):
+        from . import reports
+        from datetime import date
+        rep = reports.sales_register(date(2000, 1, 1), date(2100, 1, 1))
+        self.assertEqual(rep["totals"][5], D("7500.00"))
+        self.assertEqual(rep["totals"][9], D("7875.00"))
+        out = reports.outstanding(date(2000, 1, 1), date.today())
+        self.assertEqual(out["totals"][5], D("3875.00"))
+        gst = reports.gst_summary(date(2000, 1, 1), date(2100, 1, 1))
+        self.assertEqual(gst["rows"][0][5:8], [D("187.50"), D("187.50"), D("0.00")])
+
+    def test_stock_summary_formula_holds_for_every_item(self):
+        from . import reports
+        from datetime import date
+        rep = reports.stock_summary(date(2000, 1, 1), date(2100, 1, 1))
+        bal = s.balances()
+        for row in rep["rows"]:
+            opening, receipts, issues, adj, closing = (D(str(x)) for x in row[3:8])
+            self.assertEqual(opening + receipts - issues + adj, closing, row[1])
+            item = m.Item.objects.get(name=row[1])
+            self.assertEqual(closing, bal[item.id])
+
+    def test_salesman_flow_through_the_web_form(self):
+        self.client.login(username="salesman_a", password="demo1234")
+        fg = self.seed["murukku"]
+        r = self.client.post("/order/new/", {"customer": self.seed["retailer"].pk, f"qty_{fg.id}": "5"})
+        self.assertEqual(r.status_code, 302)
+        o = m.Order.objects.latest("id")
+        self.assertEqual((o.salesman.username, o.lines.get().qty, o.status), ("salesman_a", D("5"), "SUBMITTED"))

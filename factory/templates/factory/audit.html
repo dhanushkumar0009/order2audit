@@ -1,0 +1,9 @@
+{% extends "factory/base.html" %}
+{% block content %}
+<h4>Audit trail</h4>
+<p class="text-muted small">Every invoice, cancellation, edit, production run, overhead change and payment, with user and time.</p>
+<div class="card"><table class="table table-sm mb-0">
+  <thead><tr><th>When</th><th>User</th><th>Action</th><th>Document</th><th>Detail</th></tr></thead>
+  {% for a in logs %}<tr><td>{{ a.at|date:"d M Y H:i" }}</td><td>{{ a.user.username|default:"-" }}</td><td>{{ a.action }}</td><td>{{ a.ref }}</td><td>{{ a.detail }}</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

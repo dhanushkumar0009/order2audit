@@ -1,0 +1,12 @@
+{% extends "factory/base.html" %}
+{% block content %}
+<h4>Invoices</h4>
+<div class="card"><table class="table table-hover mb-0">
+  <thead><tr><th>Invoice</th><th>Date</th><th>Customer</th><th class="num">Total ₹</th><th class="num">Outstanding ₹</th><th>Status</th></tr></thead>
+  {% for i in invoices %}<tr>
+    <td><a href="{% url 'invoice_detail' i.pk %}">{{ i.number }}</a></td><td>{{ i.date|date:"d M Y" }}</td><td>{{ i.customer.name }}</td>
+    <td class="num">{{ i.total|floatformat:2 }}</td><td class="num">{{ i.outstanding|floatformat:2 }}</td>
+    <td>{% if i.status == "CANCELLED" %}<span class="badge bg-danger">Cancelled</span>{% elif i.dispatched_on %}<span class="badge bg-success">Dispatched</span>{% else %}<span class="badge bg-primary">Issued</span>{% endif %}</td></tr>
+  {% empty %}<tr><td colspan="6" class="text-muted">No invoices yet</td></tr>{% endfor %}
+</table></div>
+{% endblock %}

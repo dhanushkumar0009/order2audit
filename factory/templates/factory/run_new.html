@@ -1,0 +1,33 @@
+{% extends "factory/base.html" %}
+{% block content %}
+<h4>New production run</h4>
+<form method="get" class="row g-2 mb-3">
+  <div class="col-md-4"><label class="form-label">Product</label>
+    <select name="bom" class="form-select" onchange="this.form.submit()">{% for b in boms %}<option value="{{ b.id }}" {% if b.id == bom.id %}selected{% endif %}>{{ b.product.name }}</option>{% endfor %}</select></div>
+  <div class="col-md-2"><label class="form-label">Batches</label>
+    <input name="batches" value="{{ batches }}" class="form-control" onchange="this.form.submit()"></div>
+  <div class="col-md-6 align-self-end text-muted">One batch of {{ bom.product.name }} gives {{ bom.batch_yield|floatformat:"-0" }} packets. Expected output now: <b>{{ expected|floatformat:"-0" }}</b>. Tolerance {{ bom.tolerance_pct|floatformat:"-2" }}%.</div>
+</form>
+<form method="post">{% csrf_token %}
+<input type="hidden" name="bom" value="{{ bom.id }}"><input type="hidden" name="batches" value="{{ batches }}">
+<div class="card mb-3"><table class="table mb-0 align-middle">
+  <thead><tr><th>Material issued</th><th class="num">Planned (BOM)</th><th class="num">In stock</th><th>Actual issued</th><th>Of which wasted / damaged</th></tr></thead>
+  {% for l in lines %}<tr>
+    <td>{{ l.bl.item.name }}</td>
+    <td class="num">{{ l.planned|floatformat:"-3" }} {{ l.bl.item.unit }}</td>
+    <td class="num {% if l.stock < l.planned %}flag{% endif %}">{{ l.stock|floatformat:"-3" }}</td>
+    <td class="d-flex gap-1"><input name="actual_{{ l.bl.item.id }}" value="{{ l.planned|floatformat:'-3' }}" class="form-control form-control-sm text-end" style="width:100px">
+      <select name="unit_{{ l.bl.item.id }}" class="form-select form-select-sm" style="width:75px">{% for u in l.units %}<option {% if u == l.bl.item.unit %}selected{% endif %}>{{ u }}</option>{% endfor %}</select></td>
+    <td><input name="waste_{{ l.bl.item.id }}" value="0" class="form-control form-control-sm text-end" style="width:100px"></td>
+  </tr>{% endfor %}
+</table></div>
+<div class="row g-2 mb-3">
+  <div class="col-md-3"><label class="form-label">Actual good packets produced</label><input name="actual_output" value="{{ expected|floatformat:'0' }}" class="form-control" required></div>
+  <div class="col-md-3"><label class="form-label">Labour ₹ (optional now)</label><input name="labour" value="0" class="form-control"></div>
+  <div class="col-md-3"><label class="form-label">Gas / power ₹</label><input name="power_gas" value="0" class="form-control"></div>
+  <div class="col-md-3"><label class="form-label">Other overhead ₹</label><input name="other" value="0" class="form-control"></div>
+</div>
+<p class="text-muted small">Saving will take the issued materials out of raw/packaging stock and add the good packets to finished-goods stock. Packaging used includes damaged pouches.</p>
+<button name="action" value="post" class="btn btn-success">Post production run</button>
+</form>
+{% endblock %}

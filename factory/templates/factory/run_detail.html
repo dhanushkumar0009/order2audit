@@ -1,0 +1,34 @@
+{% extends "factory/base.html" %}
+{% block content %}
+<h4>{{ run.ref }} · {{ run.bom.product.name }} <small class="text-muted">{{ run.date|date:"d M Y" }}</small></h4>
+<div class="row g-3 mb-3">
+  <div class="col-md-4"><div class="card p-3"><div class="text-muted small">Yield</div>
+    <div class="fs-5">{{ run.actual_output|floatformat:"-0" }} of {{ run.expected_output|floatformat:"-0" }} packets</div>
+    <div class="{% if run.yield_flagged %}flag{% endif %}">{{ run.yield_variance_pct }}% {% if run.yield_flagged %}· beyond {{ run.bom.tolerance_pct|floatformat:"-2" }}% tolerance{% endif %}</div></div></div>
+  <div class="col-md-4"><div class="card p-3"><div class="text-muted small">Cost per packet</div>
+    <div class="fs-4">₹{{ run.cost_per_packet }}</div>
+    <div class="small">Selling ₹{{ run.bom.product.selling_price|floatformat:2 }} · margin ₹{{ run.margin }} ({{ run.margin_pct }}%)</div></div></div>
+  <div class="col-md-4"><div class="card p-3"><div class="text-muted small">Total cost</div>
+    <div>Materials ₹{{ run.material_cost|floatformat:2 }}</div>
+    <div>Labour ₹{{ run.labour|floatformat:2 }} · Gas/power ₹{{ run.power_gas|floatformat:2 }} · Other ₹{{ run.other_overhead|floatformat:2 }}</div>
+    <div class="fw-semibold">= ₹{{ run.total_cost|floatformat:2 }}</div></div></div>
+</div>
+<div class="card mb-3"><table class="table mb-0">
+  <thead><tr><th>Material</th><th class="num">Planned</th><th class="num">Actual</th><th class="num">Difference</th><th class="num">Variance</th><th class="num">Wastage</th><th class="num">Rate ₹</th><th class="num">Cost ₹</th></tr></thead>
+  {% for l in run.lines.all %}<tr {% if l.flagged %}class="table-danger"{% endif %}>
+    <td>{{ l.item.name }}</td><td class="num">{{ l.planned_qty|floatformat:"-3" }} {{ l.item.unit }}</td><td class="num">{{ l.actual_qty|floatformat:"-3" }}</td>
+    <td class="num">{{ l.difference|floatformat:"-3" }}</td>
+    <td class="num {% if l.flagged %}flag{% endif %}">{{ l.variance_pct }}%{% if l.flagged %} FLAG{% endif %}</td>
+    <td class="num">{{ l.wastage_qty|floatformat:"-3" }}</td><td class="num">{{ l.unit_cost|floatformat:"-4" }}</td><td class="num">{{ l.cost|floatformat:2 }}</td></tr>{% endfor %}
+</table></div>
+{% if can_add %}
+<form method="post" class="card p-3 mb-3 row g-2 flex-row align-items-end">{% csrf_token %}
+  <div class="col-12"><b>Add overheads to this run</b> <span class="text-muted small">(added to what is already there; logged in the audit trail)</span></div>
+  <div class="col-md-3"><label class="form-label small">Labour ₹</label><input name="labour" value="0" class="form-control form-control-sm"></div>
+  <div class="col-md-3"><label class="form-label small">Gas / power ₹</label><input name="power_gas" value="0" class="form-control form-control-sm"></div>
+  <div class="col-md-3"><label class="form-label small">Other ₹</label><input name="other" value="0" class="form-control form-control-sm"></div>
+  <div class="col-md-3"><button class="btn btn-primary btn-sm">Add overheads</button></div>
+</form>{% endif %}
+<h6>Audit trail</h6>
+<ul class="small">{% for a in logs %}<li>{{ a.at|date:"d M H:i" }} · {{ a.user.username|default:"-" }} · {{ a.action }} · {{ a.detail }}</li>{% endfor %}</ul>
+{% endblock %}

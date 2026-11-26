@@ -1,0 +1,15 @@
+{% extends "factory/base.html" %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-12 col-md-8 col-lg-6">
+<h4>My orders</h4>
+{% for o in orders %}
+<div class="card p-3 mb-2">
+  <div class="d-flex justify-content-between"><b>{{ o.ref }} · {{ o.customer.name }}</b>
+    <span class="badge {% if o.status == 'DISPATCHED' %}bg-success{% elif o.status == 'INVOICED' %}bg-primary{% elif o.status == 'REJECTED' or o.status == 'CANCELLED' %}bg-danger{% else %}bg-secondary{% endif %}">{{ o.get_status_display }}</span></div>
+  <div class="small text-muted">{{ o.created_at|date:"d M, H:i" }}</div>
+  {% for l in o.lines.all %}<div>{{ l.qty }} × {{ l.item.name }} @ ₹{{ l.price|floatformat:2 }}</div>{% endfor %}
+  <div class="text-end fw-semibold">₹{{ o.total|floatformat:2 }}</div>
+</div>
+{% empty %}<p class="text-muted">No orders yet. <a href="{% url 'order_new' %}">Place one</a>.</p>{% endfor %}
+</div></div>
+{% endblock %}

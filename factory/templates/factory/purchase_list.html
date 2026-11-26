@@ -1,0 +1,12 @@
+{% extends "factory/base.html" %}
+{% block content %}
+<div class="d-flex justify-content-between mb-2"><h4>Purchases</h4>
+{% if role == "production" %}<a class="btn btn-primary btn-sm" href="{% url 'purchase_new' %}">Record purchase</a>{% endif %}</div>
+<div class="card"><table class="table mb-0">
+  <thead><tr><th>Ref</th><th>Date</th><th>Supplier</th><th>Bill</th><th>Items</th><th class="num">Taxable ₹</th></tr></thead>
+  {% for p in purchases %}<tr><td>{{ p.ref }}</td><td>{{ p.date|date:"d M Y" }}</td><td>{{ p.supplier.name }}</td><td>{{ p.bill_no }}</td>
+    <td>{% for l in p.lines.all %}{{ l.qty|floatformat:"-3" }} {{ l.item.unit }} {{ l.item.name }} @ {{ l.rate|floatformat:"-2" }}{% if not forloop.last %}, {% endif %}{% endfor %}</td>
+    <td class="num">{{ p.taxable|floatformat:2 }}</td></tr>
+  {% empty %}<tr><td colspan="6" class="text-muted">No purchases yet</td></tr>{% endfor %}
+</table></div>
+{% endblock %}
