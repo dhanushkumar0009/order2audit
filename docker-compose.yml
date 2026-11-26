@@ -1,0 +1,12 @@
+services:
+  web:
+    build: .
+    ports:
+      - "8000:8000"
+    environment:
+      DB_PATH: /data/db.sqlite3     # database file lives in a volume so it survives restarts
+      DEBUG: "1"                    # keeps Django serving the bundled static files
+    volumes:
+      - dbdata:/data
+volumes:
+  dbdata:
