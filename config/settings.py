@@ -143,3 +143,6 @@ FACTORY = {
 }
 # Production variance tolerance (percent) used when a BOM does not set its own
 DEFAULT_TOLERANCE_PCT = 3
+# Hosting behind Render's HTTPS proxy: trust its forwarded protocol and allow its domain for form posts
+CSRF_TRUSTED_ORIGINS = ["https://*.onrender.com"]
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
