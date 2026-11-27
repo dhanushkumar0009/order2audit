@@ -1,4 +1,5 @@
 # Order-to-Audit: small food manufacturer prototype
+**Live demo:** https://order2audit.onrender.com (logins below; password `demo1234`; the free host sleeps when idle, so the first load can take about a minute)
 
 One system that takes a snack factory from a salesman's order to the auditor's monthly reports.
 Every transaction is entered once, at its source, and flows into stock, production, costing and accounts.
